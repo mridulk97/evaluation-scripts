@@ -36,6 +36,8 @@ Folder structure expected:
             03111_..._sample01.png
         03117_Animalia_Chordata_Aves_..._Aegypius_monachus/
             ...
+
+python evaluate_dino.py --train_json /projects/ml4science/DATASETS/iNaturalist/images/train_mini.json --checkpoint checkpoints/dinov2_linear_probe_try/checkpoint_latest.pth --sample_dir /scratch/bio_diffusion/ip-adapter_runs/samples/inat_mini_birds_subset_levels_380k/subset_inat_200_mapped
 """
 
 import argparse
@@ -69,6 +71,7 @@ class SubsetImageDataset(Dataset):
         self.sample_dir = Path(sample_dir)
         self.transform = transform
         self.samples = []
+        self.cat_id_to_taxonomy = {}  # Store mapping from cat_id to full taxonomy
         
         # Iterate through folders
         for folder in sorted(self.sample_dir.iterdir()):
@@ -89,6 +92,12 @@ class SubsetImageDataset(Dataset):
                 continue
             
             label = cat_id_to_label[cat_id]
+            
+            # Extract taxonomic name from folder name (everything after first underscore)
+            # Format: "03111_Animalia_Chordata_Aves_..." -> "Animalia Chordata Aves ..."
+            taxonomy_parts = folder_name.split('_')[1:]  # Skip the category ID
+            taxonomy_name = ' '.join(taxonomy_parts)
+            self.cat_id_to_taxonomy[cat_id] = taxonomy_name
             
             # Add all images in this folder
             for img_path in sorted(folder.glob('*.png')) + sorted(folder.glob('*.jpg')):
@@ -273,8 +282,9 @@ def main():
     parser = argparse.ArgumentParser(description='Evaluate DINOv2/DINOv3 on generated subset')
     
     # Model and checkpoint
-    parser.add_argument('--checkpoint', type=str, required=True, 
-                        help='Path to trained model checkpoint')
+    parser.add_argument('--checkpoint', type=str, 
+                        help='Path to trained model checkpoint',
+                        default="checkpoints/dinov2_linear_probe_try/checkpoint_latest.pth")
     parser.add_argument('--model_name', type=str, default=None,
                         help='timm model name (auto-detected from checkpoint if not provided)')
     parser.add_argument('--img_size', type=int, default=None,
@@ -283,12 +293,13 @@ def main():
     # Data
     parser.add_argument('--sample_dir', type=str, required=True,
                         help='Directory with generated images in folder structure')
-    parser.add_argument('--train_json', type=str, required=True,
-                        help='Training JSON to map category IDs to labels (needs categories field)')
+    parser.add_argument('--train_json', type=str,
+                        help='Training JSON to map category IDs to labels (needs categories field)',
+                        default="/projects/ml4science/DATASETS/iNaturalist/images/train_mini.json")
     
     # Evaluation
-    parser.add_argument('--batch_size', type=int, default=32)
-    parser.add_argument('--num_workers', type=int, default=4)
+    parser.add_argument('--batch_size', type=int, default=128)
+    parser.add_argument('--num_workers', type=int, default=8)
     
     # Output
     parser.add_argument('--output_json', type=str, default=None,
@@ -405,6 +416,9 @@ def main():
         print("ERROR: No images found! Check sample_dir and train_json paths.")
         return
     
+    # Get taxonomy mapping from dataset
+    cat_id_to_taxonomy = dataset.cat_id_to_taxonomy
+    
     loader = DataLoader(
         dataset,
         batch_size=args.batch_size,
@@ -468,6 +482,7 @@ def main():
                     'correct': results['per_category_correct'][cat_id],
                     'total': results['per_category_total'][cat_id],
                     'name': cat_id_to_name.get(cat_id, f"cat_{cat_id}"),
+                    'taxonomic_name': cat_id_to_taxonomy.get(cat_id, ''),
                 }
                 for cat_id in results['per_category_total']
             },

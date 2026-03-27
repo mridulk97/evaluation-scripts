@@ -119,7 +119,7 @@ if __name__ == "__main__":
     parser.add_argument('--generated_image_folder', type=str, required=True, help="Path to folder with generated images")
     parser.add_argument('--net', type=str, default='vgg', choices=['vgg', 'alex'], help="Backbone network for LPIPS (default: vgg)")
     parser.add_argument('--batch_size', type=int, default=128, help="Batch size for LPIPS computation (default: 16)")
-    parser.add_argument('--output_dir', type=str, default='./metrics/', help="Directory to save LPIPS results as JSON")
+    parser.add_argument('--output_dir', type=str, default='./metrics_REBUTTAL/', help="Directory to save LPIPS results as JSON")
     parser.add_argument('--level', type=int, default=6, help="Level of detail for LPIPS computation (default: 6)")
 
     args = parser.parse_args()

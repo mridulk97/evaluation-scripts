@@ -321,12 +321,6 @@ Notes:
         print(f"\n" + "="*60)
         print(f"FID Score: {fid_value:.4f}")
         print("="*60)
-        print(f"\nInterpretation (lower is better):")
-        print(f"  < 10  : Excellent - very similar to real images")
-        print(f"  10-20 : Very good - high quality generation")
-        print(f"  20-50 : Good - decent quality")
-        print(f"  50-100: Fair - noticeable differences")
-        print(f"  > 100 : Poor - significant quality issues")
 
 
 if __name__ == "__main__":
