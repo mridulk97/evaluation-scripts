@@ -32,36 +32,36 @@ fish_taxonomy = {
     'kingdom': {}
 }
 
-fish_path = "/users/PAS2136/mridul/ijcv/TaxaDiffusion/TaxaDiffusion/taxa_diffusion/datasets/fish_data/final.csv"
-fish_data = pd.read_csv(fish_path)
-for _, row in fish_data.iterrows():
-    kingdom = "1"
-    phylum = "1"
-    class_ = row['Class']
-    order = row['Order'] 
-    family = row['Family']
-    genus = row['Genus']
-    species = row['species'] if not pd.isna(row['species']) else 'any'
+# fish_path = "/users/PAS2136/mridul/ijcv/TaxaDiffusion/TaxaDiffusion/taxa_diffusion/datasets/fish_data/final.csv"
+# fish_data = pd.read_csv(fish_path)
+# for _, row in fish_data.iterrows():
+#     kingdom = "1"
+#     phylum = "1"
+#     class_ = row['Class']
+#     order = row['Order'] 
+#     family = row['Family']
+#     genus = row['Genus']
+#     species = row['species'] if not pd.isna(row['species']) else 'any'
 
-    if kingdom not in fish_taxonomy['kingdom']:
-        fish_taxonomy['kingdom'][kingdom] = {}
+#     if kingdom not in fish_taxonomy['kingdom']:
+#         fish_taxonomy['kingdom'][kingdom] = {}
     
-    if phylum not in fish_taxonomy['kingdom'][kingdom]:
-        fish_taxonomy['kingdom'][kingdom][phylum] = {}
+#     if phylum not in fish_taxonomy['kingdom'][kingdom]:
+#         fish_taxonomy['kingdom'][kingdom][phylum] = {}
     
-    if class_ not in fish_taxonomy['kingdom'][kingdom][phylum]:
-        fish_taxonomy['kingdom'][kingdom][phylum][class_] = {}
+#     if class_ not in fish_taxonomy['kingdom'][kingdom][phylum]:
+#         fish_taxonomy['kingdom'][kingdom][phylum][class_] = {}
     
-    if order not in fish_taxonomy['kingdom'][kingdom][phylum][class_]:
-        fish_taxonomy['kingdom'][kingdom][phylum][class_][order] = {}
+#     if order not in fish_taxonomy['kingdom'][kingdom][phylum][class_]:
+#         fish_taxonomy['kingdom'][kingdom][phylum][class_][order] = {}
     
-    if family not in fish_taxonomy['kingdom'][kingdom][phylum][class_][order]:
-        fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family] = {}
+#     if family not in fish_taxonomy['kingdom'][kingdom][phylum][class_][order]:
+#         fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family] = {}
     
-    if genus not in fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family]:
-        fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family][genus] = []
+#     if genus not in fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family]:
+#         fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family][genus] = []
     
-    fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family][genus].append(species)
+#     fish_taxonomy['kingdom'][kingdom][phylum][class_][order][family][genus].append(species)
 
 # Initialize taxonomy mappings
 taxonomy = {

@@ -93,8 +93,16 @@ def main():
                         help='Directory containing label subfolders with images')
     parser.add_argument('--output_file', '-o', type=str, default=None,
                         help='Optional CSV file to save detailed results')
-    parser.add_argument('--bioclip_version', '-b', type=str, default='bioclip-2',
-                        help='Version of BioCLIP to use (default: bioclip-2)')
+    parser.add_argument('--bioclip_version', '-b', type=str, default='bioclip-1',
+                        choices=['bioclip-1', 'bioclip-2', 'biotrove', 'clip'],
+                        help='Version of CLIP model to use (default: bioclip-1)')
+    parser.add_argument('--clip_model', type=str, default='ViT-L-14',
+                        help='OpenCLIP model architecture for --bioclip_version=clip (default: ViT-L-14)')
+    parser.add_argument('--clip_pretrained', type=str, default='openai',
+                        help='Pretrained weights for --bioclip_version=clip (default: openai)')
+    parser.add_argument('--biotrove_checkpoint', type=str, 
+                        default='/home/mridul/code_bio_diffusion/evaluation-scripts/bioclip_level/biotroveclip-vit-b-16-from-openai-epoch-40.pt',
+                        help='Path to BioTrove checkpoint file (only used when --bioclip_version=biotrove)')
     parser.add_argument('--batch_size', type=int, default=32,
                         help='Batch size for processing images (default: 32)')
     args = parser.parse_args()
@@ -109,10 +117,38 @@ def main():
         print("Loading BioCLIP - 2 model...")
         model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms('hf-hub:imageomics/bioclip-2')
         tokenizer = open_clip.get_tokenizer('hf-hub:imageomics/bioclip-2')
-    else:
+    elif args.bioclip_version == 'bioclip-1':
         print("Loading BioCLIP - 1 model...")
         model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms('hf-hub:imageomics/bioclip')
         tokenizer = open_clip.get_tokenizer('hf-hub:imageomics/bioclip')
+    elif args.bioclip_version == 'biotrove':
+        print("Loading BioTrove CLIP model...")
+        # BioTrove uses ViT-B-16 architecture from OpenAI
+        model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms('ViT-B-16', pretrained='openai')
+        tokenizer = open_clip.get_tokenizer('ViT-B-16')
+        
+        # Load the BioTrove checkpoint
+        print(f"Loading BioTrove checkpoint from: {args.biotrove_checkpoint}")
+        checkpoint = torch.load(args.biotrove_checkpoint, map_location='cpu', weights_only=False)
+        
+        # Handle different checkpoint formats
+        if 'state_dict' in checkpoint:
+            state_dict = checkpoint['state_dict']
+        elif 'model' in checkpoint:
+            state_dict = checkpoint['model']
+        else:
+            state_dict = checkpoint
+        
+        model.load_state_dict(state_dict, strict=False)
+        print("BioTrove checkpoint loaded successfully!")
+    elif args.bioclip_version == 'clip':
+        print(f"Loading standard CLIP model ({args.clip_model}, pretrained={args.clip_pretrained})...")
+        model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms(
+            args.clip_model, pretrained=args.clip_pretrained
+        )
+        tokenizer = open_clip.get_tokenizer(args.clip_model)
+    else:
+        raise ValueError(f"Unknown model version: {args.bioclip_version}")
     
     # Move model to GPU
     model = model.to(device)
@@ -131,7 +167,16 @@ def main():
     print("\nProcessing images...")
     for label, images in tqdm(images_dict.items()):
         parts = label.split("_")
-        prompt = ' '.join(parts[1:])
+        # If first part looks like a numeric ID (e.g. "02680"), skip it
+        if parts[0].isdigit():
+            taxonomy_parts = parts[1:]
+        else:
+            taxonomy_parts = parts
+        
+        if args.bioclip_version == 'clip':
+            prompt = 'a photo of ' + ' '.join(taxonomy_parts)
+        else:
+            prompt = ' '.join(taxonomy_parts)
         
         # Create a list of prompts (same prompt for all images in this label)
         prompts = [prompt] * len(images)
@@ -157,7 +202,9 @@ def main():
     print('='*50)
     print(f'Total score: {total_score}')
     print(f'Total number of images: {total_number}')
-    print(f'Average score: {total_score / total_number:.4f}')
+    avg_score = total_score / total_number if total_number > 0 else 0
+    print(f'Average score: {avg_score:.4f}')
+    print(f'Model: {args.bioclip_version}')
     print('='*50)
 
     # Save detailed results if output file specified
@@ -171,4 +218,17 @@ if __name__ == '__main__':
     main()
 
 # Example usage:
-# python evaluation-scripts/bioclip2_inat.py --input_dir /path/to/generated/images
+# BioCLIP-2:
+# python evaluation-scripts/bioclip2_inat.py --input_dir /path/to/generated/images --bioclip_version bioclip-2
+# 
+# BioCLIP-1:
+# python evaluation-scripts/bioclip2_inat.py --input_dir /path/to/generated/images --bioclip_version bioclip-1
+#
+# BioTrove:
+# python evaluation-scripts/bioclip2_inat.py --input_dir /path/to/generated/images --bioclip_version biotrove
+#
+# Standard CLIP (OpenAI ViT-L/14):
+# python evaluation-scripts/bioclip2_inat.py --input_dir /path/to/generated/images --bioclip_version clip
+#
+# Standard CLIP with custom architecture:
+# python evaluation-scripts/bioclip2_inat.py --input_dir /path/to/generated/images --bioclip_version clip --clip_model ViT-B-32 --clip_pretrained openai

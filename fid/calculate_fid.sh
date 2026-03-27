@@ -7,15 +7,24 @@ echo "============================================"
 echo ""
 
 # GENERATED="/fs/ess/PAS2136/bio_diffusion/ip-adapter_runs/samples/samples/taxabind_2gpus_58k_10samples"
-GENERATED="/fs/ess/PAS2136/bio_diffusion/ip-adapter_runs/baselines/sd15-csv-birds"
-REAL_ALL="/fs/ess/PAS2136/bio_diffusion/data/inat/images/train_mini"
-REAL_SUBSET="/fs/ess/PAS2136/bio_diffusion/data/inat/images/train_mini_subset_taxabind"
+# GENERATED="/scratch/bio_diffusion/ip-adapter_runs/samples/inat_mini/taxadiffusion_inat200_compare_340k"
+# GENERATED='/scratch/bio_diffusion/ip-adapter_runs/samples/inat_mini_birds_subset_levels_380k/subset_inat_200_mapped_run2'
+# REAL_ALL="/projects/ml4science/DATASETS/iNaturalist/images/train_mini"
+# REAL_SUBSET="/projects/ml4science/DATASETS/iNaturalist/images/train_mini_inat_200"
+
+# GENERATED="/scratch/bio_diffusion/ip-adapter_runs/samples/SUPPLEMENTARY/inat_extra/subset_1103_one_per_family"
+# REAL_ALL="/projects/ml4science/DATASETS/iNaturalist/images/train_mini"
+# REAL_SUBSET="/projects/ml4science/DATASETS/iNaturalist/images/inat_subset_1103_one_per_family_train_mini"
+
+GENERATED="/scratch/bio_diffusion/ip-adapter_runs/samples/REBUTTAL/long_tailed/subset_1_image"
+REAL_ALL="/projects/ml4science/DATASETS/iNaturalist/images/train_mini"
+REAL_SUBSET="/scratch/bio_diffusion/ip-adapter_runs/samples/REBUTTAL/inat-200-subset"
 
 echo "Step 1: Creating matched subset of real images"
 echo "--------------------------------------------"
 echo ""
 
-python /users/PAS2136/mridul/scratchpad/evaluation-scripts/fid/prepare_subset_fid.py \
+python prepare_subset_fid.py \
   --generated "$GENERATED" \
   --real_all "$REAL_ALL" \
   --output_real "$REAL_SUBSET" \
@@ -31,7 +40,7 @@ echo "Step 2: Calculating FID score"
 echo "--------------------------------------------"
 echo ""
 
-python /users/PAS2136/mridul/scratchpad/evaluation-scripts/fid/calculate_fid.py \
+python calculate_fid.py \
   --real "$REAL_SUBSET" \
   --generated "$GENERATED" \
   --batch-size 128 \
